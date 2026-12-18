@@ -1,6 +1,7 @@
 // Roleplay: a scene partner who speaks at your level and corrects every message.
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import AskTeacher, { AskTeacherButton } from '../components/AskTeacher';
 import { DiffText, useSparkleOnLayout } from '../components/Feedback';
 import { Button, Card, Eyebrow, H, Loading, SpanishInput, T, s as ui } from '../components/ui';
 import { errorText, tutor } from '../lib/ai';
@@ -51,6 +52,7 @@ export default function Roleplay() {
   const [err, setErr] = useState('');
   const [text, setText] = useState('');
   const [custom, setCustom] = useState('');
+  const [ask, setAsk] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const start = async (sc: Scenario) => {
@@ -122,6 +124,16 @@ export default function Roleplay() {
           </View>
           <Button kind="ghost" label="End scene" onPress={() => { setScen(null); setMsgs([]); }} />
         </View>
+        <View style={{ marginTop: 10 }}><AskTeacherButton onPress={() => setAsk(true)} /></View>
+        <AskTeacher key={scen.t} visible={ask} onClose={() => setAsk(false)} subject={`Roleplay: ${scen.t}`}
+          context={[
+            { label: 'Roleplay scene', text: `${scen.t}: ${scen.s}` },
+            ...msgs.slice(-8).map((m) => ({
+              label: m.who === 'ai' ? 'Partner said' : 'Learner said',
+              text: (m.who === 'ai' && m.en ? `${m.text} (= ${m.en})` : m.c && !m.c.ok ? `${m.text} (better: ${m.c.corrected})` : m.text).slice(0, 600),
+            })),
+          ]}
+          suggestions={['What did they just say?', 'How do I reply to this?', 'Explain my last correction']} />
         <View style={styles.chat}>
           {msgs.map((m, i) =>
             m.who === 'ai' ? <AiBubble key={i} m={m} /> : (

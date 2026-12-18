@@ -1,7 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { isConfigured, supabase } from './supabase';
 
-export type TutorTask = 'generate' | 'grade' | 'placement' | 'rp_open' | 'rp_turn';
+export type TutorTask = 'generate' | 'grade' | 'placement' | 'rp_open' | 'rp_turn' | 'chat';
 export type TutorError = { code: string; message: string };
 
 const MESSAGES: Record<string, string> = {

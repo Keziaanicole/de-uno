@@ -1,7 +1,13 @@
 // Grammar library: every topic by level, with status that updates as you practice.
 import { useState } from 'react';
+
+// Plain text of a topic's explanation, for the teacher chat.
+const plain = (b: Block) =>
+  (b.k === 'p' || b.k === 'warn' ? b.t : b.k === 'ex' ? b.items.map(([es, en]) => `${es} = ${en}`).join('; ') : [b.h, ...b.r].map((r) => r.join(' | ')).join('; '))
+    .replace(/\*\*|_/g, '');
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AskTeacher, { AskTeacherButton } from '../components/AskTeacher';
 import { Button, Eyebrow, H, Meter, Rich, T, Tag, s as ui } from '../components/ui';
 import { LV, TOPIC, TOPICS, type Block } from '../lib/content';
 import { fold, mastery, topicStatus, type TopicStatus } from '../lib/engine';
@@ -115,6 +121,7 @@ export function TopicSheet({ id, onClose, onPractice }: { id: string | null; onC
   const { S } = useStore();
   const insets = useSafeAreaInsets();
   const t = id ? TOPIC[id] : null;
+  const [ask, setAsk] = useState(false);
   return (
     <Modal visible={!!t} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {t && (
@@ -126,12 +133,19 @@ export function TopicSheet({ id, onClose, onPractice }: { id: string | null; onC
             </View>
             <H size={28}>{t.t}</H>
             <T style={ui.muted}>{t.s}</T>
+            <AskTeacherButton onPress={() => setAsk(true)} label="Ask the teacher about this" />
             {t.blocks.map((b, i) => <BlockView key={i} b={b} />)}
           </ScrollView>
           <View style={[styles.sheetBar, { paddingBottom: insets.bottom + 12 }]}>
             <Button label="Practice this now" onPress={() => onPractice(t.id)} style={{ flex: 1 }} />
             <Button kind="ghost" label="Close" onPress={onClose} />
           </View>
+          <AskTeacher key={t.id} visible={ask} onClose={() => setAsk(false)} subject={`${t.t} (${LV[t.lvl]})`}
+            context={[
+              { label: 'Grammar topic', text: `${t.t} (${LV[t.lvl]}): ${t.s}` },
+              { label: 'Explanation on screen', text: t.blocks.map(plain).join(' ').slice(0, 2000) },
+            ]}
+            suggestions={['Explain this more simply', 'Give me more examples', 'What mistakes do learners make?']} />
         </View>
       )}
     </Modal>
